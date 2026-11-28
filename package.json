@@ -23,7 +23,11 @@
     "react-native-config": "^1.6.0",
     "react-native-keychain": "^10.0.0",
     "react-native-localize": "^3.6.1",
+    "react-native-nitro-image": "^0.15.2",
+    "react-native-nitro-modules": "^0.37.2",
     "react-native-safe-area-context": "^5.5.2",
+    "react-native-vision-camera": "^5.2.5",
+    "react-native-vision-camera-barcode-scanner": "^5.2.5",
     "yarn": "^1.22.22"
   },
   "devDependencies": {
@@ -47,6 +51,6 @@
     "typescript": "^5.8.3"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

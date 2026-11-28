@@ -9,6 +9,7 @@
       "login": "Login",
       "logout": "Logout",
       "phone": "Enter Phone Number",
+      "barcode": "Barcode Scan",
       "settings": "Settings"
     },
     "login": {
@@ -36,6 +37,14 @@
       "ws_saved": "WebSocket address saved. Attempting to reconnect.",
       "ws_save_failed": "Failed to save settings.",
       "logout_failed": "Logout failed."
+    },
+    "barcode": {
+      "guide": "Hold your member barcode up to the camera",
+      "to_keypad": "Keypad",
+      "to_barcode": "Barcode",
+      "permission_required": "Camera permission is required to scan barcodes.",
+      "permission_request": "Allow Camera",
+      "no_camera": "No camera available."
     },
     "user": {
       "id" : "Member ID",

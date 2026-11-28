@@ -22,6 +22,7 @@ import { handleApiError } from './src/utils/errorHandler';
 import { BASE_URL,WS_URL } from './Config';
 import i18n from './i18n/i18n';
 import { AppError } from './src/utils/AppError';
+import BarcodeScannerView from './src/components/BarcodeScannerView';
 // import Sound from 'react-native-sound';
 
 const STORAGE_KEY_WS = 'app_ws_url';
@@ -183,6 +184,8 @@ function AppContent({ onForceLogout }: { onForceLogout: () => void }) {
   const insets = useSafeAreaInsets();
 
   const [digits, setDigits] = useState(''); 
+  const [inputMode, setInputMode] = useState<'barcode' | 'keypad'>('barcode'); // 기본: 바코드 입력
+  const lastScanRef = useRef<{value: string; time: number}>({value: '', time: 0});
   const [wsUrl, setWsUrl] = useState<string | null>(null);
 
   const windowWidth = Dimensions.get('window').width;
@@ -321,6 +324,24 @@ const handleChange = (text: string) => {
   if (truncated.length >= 4) { // 4자리 이상이면 전송
     sendPhone(truncated);
   }
+};
+
+// 바코드 스캔 핸들러: 전화번호(010xxxxxxxx 또는 8자리)로 변환 후 기존 매칭 로직 사용
+const onBarcodeScanned = (raw: string) => {
+  if (userInfo || sendingRef.current) return;
+
+  const now = Date.now();
+  // 같은 바코드가 연속으로 인식되는 것 방지
+  if (lastScanRef.current.value === raw && now - lastScanRef.current.time < 3000) return;
+  lastScanRef.current = {value: raw, time: now};
+
+  let scanned = raw.replace(/[^0-9]/g, '');
+  if (scanned.length === 11 && scanned.startsWith('010')) {
+    scanned = scanned.slice(3);
+  }
+  if (scanned.length < 4) return;
+
+  sendPhone(scanned);
 };
 
 const sendPhone = async (digits: string) => {
@@ -564,8 +585,23 @@ const diffDays = diffDaysFromToday(endDateStr);
           <View style={styles.hamLine} />
           <View style={styles.hamLine} />
         </TouchableOpacity>
-        <Text style={styles.title}>{t('menu.phone')}</Text>
-        <View style={{width: 40}} />
+        <Text style={styles.title}>{inputMode === 'barcode' ? t('menu.barcode') : t('menu.phone')}</Text>
+        {userInfo ? (
+          <View style={{width: 40}} />
+        ) : (
+          <TouchableOpacity
+            style={styles.modeButton}
+            onPress={() => {
+              setDigits('');
+              setInputMode(m => (m === 'barcode' ? 'keypad' : 'barcode'));
+            }}
+          >
+            <Text style={styles.modeButtonIcon}>{inputMode === 'barcode' ? '🔢' : '📷'}</Text>
+            <Text style={styles.modeButtonText}>
+              {inputMode === 'barcode' ? t('barcode.to_keypad') : t('barcode.to_barcode')}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {userInfo ? (
@@ -587,6 +623,19 @@ const diffDays = diffDaysFromToday(endDateStr);
   {showCountdown ? ` (${countdown}${t('common.seconds')})` : ''}
 </Text>
 </TouchableOpacity>
+        </View>
+      ) : inputMode === 'barcode' ? (
+        <View style={{flex: 1}}>
+          <BarcodeScannerView isActive={!settingsVisible} onScanned={onBarcodeScanned} />
+          <View style={[styles.statusContainer, styles.barcodeStatus]}>
+            <Text style={styles.currentDateText}>
+              {t('current_date')}: {formattedToday}
+            </Text>
+            <View style={styles.row}>
+              <Text style={styles.statusText}>{t('user.connection_status')}:</Text>
+              <View style={[styles.statusBox, {backgroundColor: getStatusColor()}]} />
+            </View>
+          </View>
         </View>
       ) : (
       
@@ -791,6 +840,19 @@ const styles = StyleSheet.create({
     borderBottomColor: '#ddd',
   },
   hamburger: {width: 40, justifyContent: 'center'},
+  modeButton: {
+    minWidth: 40,
+    height: 44,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: '#eef5ff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeButtonIcon: {fontSize: 22},
+  modeButtonText: {fontSize: 14, color: '#007aff', fontWeight: '600', marginLeft: 6},
+  barcodeStatus: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 0},
   hamLine: {height: 3, backgroundColor: '#000', marginVertical: 2, borderRadius: 2},
   title: {fontSize: 18, fontWeight: '600'},
   content: {flex: 1, padding: 20},
