@@ -13,7 +13,7 @@ import {
 } from 'react-native-vision-camera-barcode-scanner';
 
 // useBarcodeScannerOutput 이 배열 참조로 memo 하므로 컴포넌트 밖에 고정
-const BARCODE_FORMATS: TargetBarcodeFormat[] = ['all-formats'];
+const BARCODE_FORMATS: TargetBarcodeFormat[] = ['code-128']; // 회원 출입카드 바코드 형식
 
 type Props = {
   isActive: boolean;

@@ -326,22 +326,36 @@ const handleChange = (text: string) => {
   }
 };
 
-// 바코드 스캔 핸들러: 전화번호(010xxxxxxxx 또는 8자리)로 변환 후 기존 매칭 로직 사용
-const onBarcodeScanned = (raw: string) => {
-  if (userInfo || sendingRef.current) return;
+// 바코드 스캔 핸들러: 출입카드 번호(access_card.card_no, CODE128)로 회원 조회
+const onBarcodeScanned = async (raw: string) => {
+  const cardNo = raw.trim();
+  if (!cardNo || userInfo || sendingRef.current) return;
 
   const now = Date.now();
   // 같은 바코드가 연속으로 인식되는 것 방지
-  if (lastScanRef.current.value === raw && now - lastScanRef.current.time < 3000) return;
-  lastScanRef.current = {value: raw, time: now};
+  if (lastScanRef.current.value === cardNo && now - lastScanRef.current.time < 3000) return;
+  lastScanRef.current = {value: cardNo, time: now};
 
-  let scanned = raw.replace(/[^0-9]/g, '');
-  if (scanned.length === 11 && scanned.startsWith('010')) {
-    scanned = scanned.slice(3);
+  sendingRef.current = true;
+
+  try {
+    const userRes = await authFetch(`/users?card_no=${encodeURIComponent(cardNo)}`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    let user = await userRes.json();
+    await handleMatchedUser(user);
+  } catch (e) {
+    if(e instanceof AppError) {
+     // playSound('e1110.mp3');
+      Alert.alert(t(e.message) || '오류 발생');
+    }
+  } finally {
+    // ⏱️ 약간의 쿨타임 후 해제
+    setTimeout(() => {
+      sendingRef.current = false;
+    }, 300);
   }
-  if (scanned.length < 4) return;
-
-  sendPhone(scanned);
 };
 
 const sendPhone = async (digits: string) => {
@@ -357,10 +371,29 @@ const sendPhone = async (digits: string) => {
     });
     
     let user = await userRes.json();
+    await handleMatchedUser(user);
+  } catch (e) {
+    if(e instanceof AppError) {      
+      const status = e?.status;
+      
+      if (status === 404 && digits.length !== 8) {
+        return;      
+      }
+     // playSound('e1110.mp3');
+      Alert.alert(t(e.message) || '오류 발생');
+    }
+  } finally {
+    // ⏱️ 약간의 쿨타임 후 해제
+    setTimeout(() => {
+      sendingRef.current = false;
+    }, 300);
+  }
+  };
 
+// 회원 매칭 이후 공통 처리 (번호 입력 / 바코드 공통)
+const handleMatchedUser = async (user: any) => {
     // 단일 객체가 아니면 false
     if (!user || Array.isArray(user)) {
-      sendingRef.current = false;
       return false;
     }
 
@@ -411,23 +444,7 @@ const sendPhone = async (digits: string) => {
       }
       wsRef.current.send(user.phone); // 기존대로 8자리만 전송
       setDigits('');
-  } catch (e) {
-    if(e instanceof AppError) {      
-      const status = e?.status;
-      
-      if (status === 404 && digits.length !== 8) {
-        return;      
-      }
-     // playSound('e1110.mp3');
-      Alert.alert(t(e.message) || '오류 발생');
-    }
-  } finally {
-    // ⏱️ 약간의 쿨타임 후 해제
-    setTimeout(() => {
-      sendingRef.current = false;
-    }, 300);
-  }
-  };
+};
 
   const formatPhone = (input: string) => {
     // input: 최대 8자리 숫자 -> 010 - xxxx - xxxx
