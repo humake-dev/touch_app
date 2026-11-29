@@ -30,9 +30,30 @@ target 'humake_touch' do
       :mac_catalyst_enabled => false,
     )
 
+    # Xcode 26.x / Apple Clang fmt consteval workaround
+fmt_base = File.join(installer.sandbox.root, 'fmt/include/fmt/base.h')
+
+if File.exist?(fmt_base)
+  content = File.read(fmt_base)
+
+  unless content.include?('FMT_USE_CONSTEVAL workaround')
+    patched = content.sub(
+      /^#elif defined\(__cpp_consteval\)\n#  define FMT_USE_CONSTEVAL 1/,
+      "#elif defined(__cpp_consteval)\n#  define FMT_USE_CONSTEVAL 0 // FMT_USE_CONSTEVAL workaround"
+    )
+
+    if patched == content
+      raise 'Could not apply fmt consteval workaround'
+    end
+
+    File.write(fmt_base, patched)
+    puts 'Patched fmt: FMT_USE_CONSTEVAL=0'
+  end
+end
+
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
-        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
         config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++20'
         config.build_settings['CLANG_CXX_LIBRARY'] = 'libc++'
       end
