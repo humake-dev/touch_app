@@ -1,5 +1,5 @@
 # 명시적으로 프로젝트 지정
-project 'humake.xcodeproj'
+project 'humake_touch.xcodeproj'
 
 require_relative '../node_modules/react-native/scripts/react_native_pods'
 
