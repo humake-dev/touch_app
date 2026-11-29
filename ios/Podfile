@@ -11,7 +11,7 @@ require Pod::Executable.execute_command('node', ['-p',
   )', __dir__]).strip
 
 
-platform :ios, '15.1'
+platform :ios, '15.5'
 #platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
@@ -32,7 +32,7 @@ target 'humake_touch' do
 
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
-        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5''
         config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++20'
         config.build_settings['CLANG_CXX_LIBRARY'] = 'libc++'
       end
