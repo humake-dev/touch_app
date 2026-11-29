@@ -30,8 +30,6 @@ target 'humake_touch' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
-  end
-
     installer.pods_project.targets.each do |target|
     if target.name == 'fmt'
       target.build_configurations.each do |config|
