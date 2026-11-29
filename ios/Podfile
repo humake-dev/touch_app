@@ -30,6 +30,8 @@ target 'humake_touch' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    
     
     installer.pods_project.targets.each do |target|
       if target.name == 'fmt'
@@ -38,5 +40,27 @@ target 'humake_touch' do
         end
       end
     end
+
+if File.exist?(fmt_base)
+  contents = File.read(fmt_base)
+
+  marker = '// Xcode 26 fmt compatibility patch'
+
+  unless contents.include?(marker)
+    anchor = "#if FMT_USE_CONSTEVAL\n#  define FMT_CONSTEVAL consteval"
+
+    unless contents.include?(anchor)
+      raise 'fmt base.h structure changed. Patch manually.'
+    end
+
+    contents.sub!(
+      anchor,
+      "#{marker}\n#undef FMT_USE_CONSTEVAL\n#define FMT_USE_CONSTEVAL 0\n\n#{anchor}"
+    )
+
+    File.write(fmt_base, contents)
+  end
+end
+
   end
 end
