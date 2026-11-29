@@ -22,7 +22,7 @@ import { handleApiError } from './src/utils/errorHandler';
 import { BASE_URL,WS_URL } from './Config';
 import i18n from './i18n/i18n';
 import { AppError } from './src/utils/AppError';
-import BarcodeScannerView from './src/components/BarcodeScannerView';
+import QrScannerView from './src/components/QrScannerView';
 // import Sound from 'react-native-sound';
 
 const STORAGE_KEY_WS = 'app_ws_url';
@@ -184,7 +184,7 @@ function AppContent({ onForceLogout }: { onForceLogout: () => void }) {
   const insets = useSafeAreaInsets();
 
   const [digits, setDigits] = useState(''); 
-  const [inputMode, setInputMode] = useState<'barcode' | 'keypad'>('barcode'); // 기본: 바코드 입력
+  const [inputMode, setInputMode] = useState<'qr' | 'keypad'>('qr'); // 기본: QR 코드 입력
   const lastScanRef = useRef<{value: string; time: number}>({value: '', time: 0});
   const [wsUrl, setWsUrl] = useState<string | null>(null);
 
@@ -326,13 +326,13 @@ const handleChange = (text: string) => {
   }
 };
 
-// 바코드 스캔 핸들러: 출입카드 번호(access_card.card_no, CODE128)로 회원 조회
-const onBarcodeScanned = async (raw: string) => {
+// QR 스캔 핸들러: QR 값(출입카드 번호 access_card.card_no)으로 회원 조회
+const onQrScanned = async (raw: string) => {
   const cardNo = raw.trim();
   if (!cardNo || userInfo || sendingRef.current) return;
 
   const now = Date.now();
-  // 같은 바코드가 연속으로 인식되는 것 방지
+  // 같은 QR 코드가 연속으로 인식되는 것 방지
   if (lastScanRef.current.value === cardNo && now - lastScanRef.current.time < 3000) return;
   lastScanRef.current = {value: cardNo, time: now};
 
@@ -602,7 +602,7 @@ const diffDays = diffDaysFromToday(endDateStr);
           <View style={styles.hamLine} />
           <View style={styles.hamLine} />
         </TouchableOpacity>
-        <Text style={styles.title}>{inputMode === 'barcode' ? t('menu.barcode') : t('menu.phone')}</Text>
+        <Text style={styles.title}>{inputMode === 'qr' ? t('menu.qr') : t('menu.phone')}</Text>
         {userInfo ? (
           <View style={{width: 40}} />
         ) : (
@@ -610,12 +610,12 @@ const diffDays = diffDaysFromToday(endDateStr);
             style={styles.modeButton}
             onPress={() => {
               setDigits('');
-              setInputMode(m => (m === 'barcode' ? 'keypad' : 'barcode'));
+              setInputMode(m => (m === 'qr' ? 'keypad' : 'qr'));
             }}
           >
-            <Text style={styles.modeButtonIcon}>{inputMode === 'barcode' ? '🔢' : '📷'}</Text>
+            <Text style={styles.modeButtonIcon}>{inputMode === 'qr' ? '🔢' : '📷'}</Text>
             <Text style={styles.modeButtonText}>
-              {inputMode === 'barcode' ? t('barcode.to_keypad') : t('barcode.to_barcode')}
+              {inputMode === 'qr' ? t('qr.to_keypad') : t('qr.to_qr')}
             </Text>
           </TouchableOpacity>
         )}
@@ -641,10 +641,10 @@ const diffDays = diffDaysFromToday(endDateStr);
 </Text>
 </TouchableOpacity>
         </View>
-      ) : inputMode === 'barcode' ? (
+      ) : inputMode === 'qr' ? (
         <View style={{flex: 1}}>
-          <BarcodeScannerView isActive={!settingsVisible} onScanned={onBarcodeScanned} />
-          <View style={[styles.statusContainer, styles.barcodeStatus]}>
+          <QrScannerView isActive={!settingsVisible} onScanned={onQrScanned} />
+          <View style={[styles.statusContainer, styles.qrStatus]}>
             <Text style={styles.currentDateText}>
               {t('current_date')}: {formattedToday}
             </Text>
@@ -869,7 +869,7 @@ const styles = StyleSheet.create({
   },
   modeButtonIcon: {fontSize: 22},
   modeButtonText: {fontSize: 14, color: '#007aff', fontWeight: '600', marginLeft: 6},
-  barcodeStatus: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 0},
+  qrStatus: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 0},
   hamLine: {height: 3, backgroundColor: '#000', marginVertical: 2, borderRadius: 2},
   title: {fontSize: 18, fontWeight: '600'},
   content: {flex: 1, padding: 20},

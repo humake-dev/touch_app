@@ -12,15 +12,15 @@ import {
   type TargetBarcodeFormat,
 } from 'react-native-vision-camera-barcode-scanner';
 
-// useBarcodeScannerOutput 이 배열 참조로 memo 하므로 컴포넌트 밖에 고정
-const BARCODE_FORMATS: TargetBarcodeFormat[] = ['code-128']; // 회원 출입카드 바코드 형식
+// useBarcodeScannerOutput 이 배열 참조로 memo 하므로 컴포넌트 밖에 고정 (QR 코드만 인식)
+const QR_FORMATS: TargetBarcodeFormat[] = ['qr-code'];
 
 type Props = {
   isActive: boolean;
   onScanned: (value: string) => void;
 };
 
-export default function BarcodeScannerView({isActive, onScanned}: Props) {
+export default function QrScannerView({isActive, onScanned}: Props) {
   const {t} = useTranslation();
   const {hasPermission, canRequestPermission, requestPermission} =
     useCameraPermission();
@@ -45,23 +45,23 @@ export default function BarcodeScannerView({isActive, onScanned}: Props) {
   }, [hasPermission, canRequestPermission, requestPermission]);
 
   const output = useBarcodeScannerOutput({
-    barcodeFormats: BARCODE_FORMATS,
+    barcodeFormats: QR_FORMATS,
     onBarcodeScanned: (barcodes: Barcode[]) => {
       const value = barcodes.find(b => b.rawValue)?.rawValue;
       if (value) onScanned(value);
     },
     onError: error => {
-      console.warn('Barcode scan error:', error);
+      console.warn('QR scan error:', error);
     },
   });
 
   if (!hasPermission) {
     return (
       <View style={[styles.container, styles.center]}>
-        <Text style={styles.message}>{t('barcode.permission_required')}</Text>
+        <Text style={styles.message}>{t('qr.permission_required')}</Text>
         {canRequestPermission && (
           <TouchableOpacity style={styles.button} onPress={requestPermission}>
-            <Text style={styles.buttonText}>{t('barcode.permission_request')}</Text>
+            <Text style={styles.buttonText}>{t('qr.permission_request')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -71,7 +71,7 @@ export default function BarcodeScannerView({isActive, onScanned}: Props) {
   if (device == null) {
     return (
       <View style={[styles.container, styles.center]}>
-        <Text style={styles.message}>{t('barcode.no_camera')}</Text>
+        <Text style={styles.message}>{t('qr.no_camera')}</Text>
       </View>
     );
   }
@@ -87,7 +87,7 @@ export default function BarcodeScannerView({isActive, onScanned}: Props) {
       />
       <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
         <View style={styles.guideBox} />
-        <Text style={styles.guideText}>{t('barcode.guide')}</Text>
+        <Text style={styles.guideText}>{t('qr.guide')}</Text>
       </View>
       {frontDevice && backDevice && (
         <TouchableOpacity
@@ -108,9 +108,9 @@ const styles = StyleSheet.create({
   button: {backgroundColor: '#007aff', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8},
   buttonText: {color: '#fff', fontSize: 16, fontWeight: '600'},
   guideBox: {
-    width: '70%',
-    maxWidth: 420,
-    aspectRatio: 2,
+    width: '50%',
+    maxWidth: 320,
+    aspectRatio: 1,
     borderWidth: 3,
     borderColor: 'rgba(255,255,255,0.9)',
     borderRadius: 12,

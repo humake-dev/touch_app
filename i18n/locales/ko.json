@@ -9,7 +9,7 @@
       "login": "로그인",
       "logout": "로그아웃",
       "phone": "전화번호 입력",
-      "barcode": "바코드 입력",
+      "qr": "QR 코드 입력",
       "settings": "설정",
     },
     "login": {
@@ -38,11 +38,11 @@
       "ws_save_failed": "설정 저장에 실패했습니다.",
       "logout_failed": "로그아웃 실패"
     },
-    "barcode": {
-      "guide": "회원 바코드를 카메라에 비춰주세요",
+    "qr": {
+      "guide": "회원 QR 코드를 카메라에 비춰주세요",
       "to_keypad": "번호 입력",
-      "to_barcode": "바코드",
-      "permission_required": "바코드 스캔을 위해 카메라 권한이 필요합니다.",
+      "to_qr": "QR 코드",
+      "permission_required": "QR 코드 스캔을 위해 카메라 권한이 필요합니다.",
       "permission_request": "카메라 권한 허용",
       "no_camera": "사용 가능한 카메라가 없습니다."
     },

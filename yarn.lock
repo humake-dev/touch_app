@@ -5391,7 +5391,7 @@ react-native-safe-area-context@^5.5.2:
 
 react-native-vision-camera-barcode-scanner@^5.2.5:
   version "5.2.5"
-  resolved "https://registry.npmjs.org/react-native-vision-camera-barcode-scanner/-/react-native-vision-camera-barcode-scanner-5.2.5.tgz"
+  resolved "https://registry.yarnpkg.com/react-native-vision-camera-barcode-scanner/-/react-native-vision-camera-barcode-scanner-5.2.5.tgz#d50f9185915b369391f8826ab6c145b745257b29"
   integrity sha512-6oIrTZr2Hx+nNOVfWVjnuwL8wghiy2tAEjhRKzuImHGfyLYukOCUXhTMSPf/U1yB8EKmCqXjRce1zVa+jTH34A==
 
 react-native-vision-camera@^5.2.5:
