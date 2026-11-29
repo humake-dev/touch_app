@@ -30,6 +30,27 @@ target 'humake_touch' do
       :mac_catalyst_enabled => false,
     )
 
+      # 1. glog modulemap workaround
+  glog_modulemap = File.join(
+    installer.sandbox.public_headers.root,
+    'glog',
+    'glog.modulemap'
+  )
+
+  if File.exist?(glog_modulemap)
+    File.write(glog_modulemap, <<~MODULEMAP)
+      module glog {
+        textual header "glog/log_severity.h"
+        textual header "glog/logging.h"
+        textual header "glog/raw_logging.h"
+        textual header "glog/stl_logging.h"
+        textual header "glog/vlog_is_on.h"
+        export *
+      }
+    MODULEMAP
+    puts "Patched glog modulemap for NitroModules"
+  end
+
     installer.pods_project.targets.each do |target|
   if target.name == 'glog'
     target.build_configurations.each do |config|
