@@ -1,3 +1,8 @@
+# 명시적으로 프로젝트 지정
+project 'humake.xcodeproj'
+
+require_relative '../node_modules/react-native/scripts/react_native_pods'
+
 # Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(
@@ -5,21 +10,16 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
-platform :ios, '15.5' # MLKit (QR 스캔) 요구사항
-prepare_react_native_project!
 
-linkage = ENV['USE_FRAMEWORKS']
-if linkage != nil
-  Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
-  use_frameworks! :linkage => linkage.to_sym
-end
+platform :ios, '15.1'
+#platform :ios, min_ios_version_supported
+prepare_react_native_project!
 
 target 'humake_touch' do
   config = use_native_modules!
 
   use_react_native!(
     :path => config[:reactNativePath],
-    # An absolute path to your application root.
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
@@ -28,68 +28,15 @@ target 'humake_touch' do
       installer,
       config[:reactNativePath],
       :mac_catalyst_enabled => false,
-      # :ccache_enabled => true
     )
 
     installer.pods_project.targets.each do |target|
-  target.build_configurations.each do |config|
-    if target.name == 'glog'
-      config.build_settings['DEFINES_MODULE'] = 'NO'
-      config.build_settings['CLANG_ENABLE_MODULES'] = 'NO'
-    end
-  end
-end
-    
-    
-    installer.pods_project.targets.each do |target|
-      if target.name == 'fmt'
-        target.build_configurations.each do |config|
-        config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
-        end
+      target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'gnu++20'
+        config.build_settings['CLANG_CXX_LIBRARY'] = 'libc++'
       end
     end
-
-
-# glog / fmt compatibility for Xcode 26
-
-installer.pods_project.targets.each do |target|
-  target.build_configurations.each do |config|
-
-    # Fix glog module import error
-    if target.name == 'glog'
-      config.build_settings['DEFINES_MODULE'] = 'NO'
-    end
-
   end
 end
 
-# Fix fmt consteval error
-fmt_base = File.join(
-  installer.sandbox.root,
-  'fmt/include/fmt/base.h'
-)
-
-if File.exist?(fmt_base)
-  contents = File.read(fmt_base)
-
-  marker = '// Xcode 26 fmt compatibility patch'
-
-  unless contents.include?(marker)
-    anchor = "#if FMT_USE_CONSTEVAL\n#  define FMT_CONSTEVAL consteval"
-
-    unless contents.include?(anchor)
-      raise 'fmt base.h structure changed. Patch manually.'
-    end
-
-    contents.sub!(
-      anchor,
-      "#{marker}\n#undef FMT_USE_CONSTEVAL\n#define FMT_USE_CONSTEVAL 0\n\n#{anchor}"
-    )
-
-    File.write(fmt_base, contents)
-  end
-end
-
-    
-  end
-end
