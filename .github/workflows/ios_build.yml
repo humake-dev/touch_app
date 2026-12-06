@@ -1,0 +1,216 @@
+name: iOS Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: |
+          yarn install --frozen-lockfile
+
+      # Codegen
+      - name: Generate React Native Codegen
+        run: |
+          node node_modules/react-native/scripts/generate-codegen-artifacts.js \
+            --path . \
+            --outputPath ios/ \
+            --targetPlatform ios
+
+      - name: Bundle React Native
+        run: |
+          npx react-native bundle \
+            --platform ios \
+            --dev false \
+            --entry-file index.js \
+            --bundle-output ios/main.jsbundle \
+            --assets-dest ios
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3.8'
+          bundler-cache: true
+          
+      - name: Select Xcode 26
+        run: |
+          XCODE_PATH=$(find /Applications -maxdepth 1 -type d -name 'Xcode_26*.app' | sort -V | head -n 1)
+          
+          echo "Selected Xcode: $XCODE_PATH"
+          
+          sudo xcode-select -s "$XCODE_PATH/Contents/Developer"
+          
+          xcodebuild -version
+          xcode-select -p          
+          
+      - name: Show toolchain
+        run: |
+          node --version
+          which node
+          ruby --version
+          bundle --version
+          pod --version
+          xcodebuild -version          
+
+      - name: Install CocoaPods
+        working-directory: ios
+        env:
+          NODE_BINARY: /opt/homebrew/bin/node
+          RCT_NEW_ARCH_ENABLED: '1'
+        run: |
+          bundle exec pod install --repo-update
+
+      - name: Import Code-Signing Certificates
+        uses: Apple-Actions/import-codesign-certs@v6.0.0
+        with:
+          p12-file-base64: ${{ secrets.IOS_CERT_BASE64 }}
+          p12-password: ${{ secrets.IOS_CERT_PASSWORD }}
+          keychain: build_keychain
+          create-keychain: true
+          keychain-password: ${{ secrets.KEYCHAIN_PASSWORD }}
+
+      - name: Setup provisioning profile
+        run: |
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+
+          echo "${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}" \
+            | base64 --decode \
+            > /tmp/profile.mobileprovision
+
+          UUID=$(security cms -D \
+            -i /tmp/profile.mobileprovision \
+            | plutil -extract UUID raw -)
+
+          cp /tmp/profile.mobileprovision \
+            ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+
+          chmod 644 \
+            ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+
+          security cms -D \
+            -i ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision \
+            | plutil -extract Name raw -
+
+      - name: Create exportOptions.plist
+        run: |
+          cat > ios/exportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+
+            <key>signingStyle</key>
+            <string>manual</string>
+
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>kr.co.humake</key>
+              <string>humake_production</string>
+            </dict>
+
+            <key>destination</key>
+            <string>export</string>
+
+            <key>stripSwiftSymbols</key>
+            <true/>
+
+            <key>thinning</key>
+            <string>none</string>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Validate exportOptions.plist
+        run: |
+          plutil -lint ios/exportOptions.plist
+
+      - name: Build archive
+        run: |
+          set -o pipefail
+
+          xcodebuild \
+            -workspace ios/humake.xcworkspace \
+            -scheme humake \
+            -configuration Release \
+            -archivePath build/humake.xcarchive \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM=7FGDKUA4PZ \
+            PRODUCT_BUNDLE_IDENTIFIER=kr.co.humake \
+            PROVISIONING_PROFILE=5fb10f42-9454-4eb8-9c41-11ff94617b2f \
+            CODE_SIGN_IDENTITY="iPhone Distribution" \
+            archive \
+            -verbose \
+            | tee xcodebuild.log
+            
+      - name: Verify Xcode and SDK
+        run: |
+          echo "Xcode:"
+          xcodebuild -version
+          
+          echo "Developer:"
+          xcode-select -p
+          
+          echo "iOS SDK:"
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Extract errors
+        if: always()
+        run: |
+          echo "===== ERRORS ====="
+          grep -E \
+            "error:|fatal error|CodeSign|Provisioning|No Accounts" \
+            xcodebuild.log || true
+
+          echo "===== CLANG ERRORS ====="
+          grep -n \
+            "clang: error" \
+            -B 20 \
+            -A 20 \
+            xcodebuild.log || true
+
+      - name: Export IPA
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath build/humake.xcarchive \
+            -exportPath build \
+            -exportOptionsPlist ios/exportOptions.plist \
+            -allowProvisioningUpdates
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: build/*.ipa
+
+      - name: Install gems (fastlane)
+        working-directory: ./ios/fastlane
+        run: |
+          bundle install --jobs 4 --retry 3
+
+      - name: Decode App Store Connect API Key
+        working-directory: ./ios
+        run: |
+          echo "${{ secrets.APPLE_API_KEY_P8 }}" \
+            | base64 --decode \
+            > ./fastlane/AuthKey.p8
+
+      - name: Upload IPA to TestFlight
+        working-directory: ./ios/fastlane
+        run: bundle exec fastlane upload_ipa
+        env:
+          FASTLANE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APP_STORE_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}

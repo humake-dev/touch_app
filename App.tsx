@@ -339,7 +339,7 @@ const onQrScanned = async (raw: string) => {
   sendingRef.current = true;
 
   try {
-    Alert.alert(cardNo);
+    // Alert.alert(cardNo);
     const userRes = await authFetch(`/users?card_no=${cardNo}`, {
       headers: { 'Content-Type': 'application/json' },
     });
